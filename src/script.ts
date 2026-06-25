@@ -1,5 +1,6 @@
-document.getElementById("generate").addEventListener("click", async () => {
+document.getElementById("generate")?.addEventListener("click", async () => {
   const status = document.getElementById("status");
+  if (!status) return;
   status.textContent = "Loading...";
 
   try {
@@ -7,20 +8,24 @@ document.getElementById("generate").addEventListener("click", async () => {
       "https://quoteslate.vercel.app/api/quotes/random",
     );
     const data = await response.json();
-    document.getElementById("post").value = data.quote;
+    const post = document.getElementById("post") as HTMLTextAreaElement;
+    if (post) post.value = data.quote;
     status.textContent = "Succes";
-  } catch (e) {
+  } catch (e: any) {
     status.textContent = "Error fetching quote";
     console.error("Error fetching quote", e.message);
   }
 });
 
-document.getElementById("save").addEventListener("click", async () => {
-  const postContent = document.getElementById("post").value;
+document.getElementById("save")?.addEventListener("click", async () => {
+  const post = document.getElementById("post") as HTMLTextAreaElement;
+  const postContent = post.value;
   const status = document.getElementById("status");
 
+  if (!status) return;
+
   if (!postContent) {
-    status.postContent = "No post to save";
+    status.textContent = "No post to save";
     return;
   }
 
@@ -29,11 +34,11 @@ document.getElementById("save").addEventListener("click", async () => {
     await new Promise((resolve, reject) => {
       setTimeout(resolve, 1500);
     }); // Simulate network timeout
-    document.getElementById("post").value = "";
+    post.value = "";
     status.textContent = "Post saved";
     return;
-  } catch (e) {
-    status.postContent = "Error saving post";
+  } catch (e: any) {
+    status.textContent = "Error saving post";
     console.log("Error saving post", e.message);
     return;
   }
@@ -44,14 +49,20 @@ let socket;
 function connect() {
   const socket = new WebSocket("wss://api.whitebit.com/ws");
 
-  document.getElementById("currency_status").textContent = " Connecting...";
-  document.getElementById("currency_status").className = "connecting";
+  const currencyStatus = document.getElementById("currency_status");
+
+  if (currencyStatus) {
+    currencyStatus.textContent = " Connecting...";
+    currencyStatus.className = "connecting";
+  }
 
   socket.onopen = () => {
     console.log("Connected to Whitebit API");
 
-    document.getElementById("currency_status").textContent = " Connected";
-    document.getElementById("currency_status").className = "connected";
+    if (currencyStatus) {
+      currencyStatus.textContent = " Connected";
+      currencyStatus.className = "connected";
+    }
 
     //Subscribe to BTC/USDT price updates
 
@@ -69,28 +80,31 @@ function connect() {
 
     if (data.method === "depth_update") {
       const price = data.params?.[1]?.bids?.[0]?.[0];
+      const priceElement = document.getElementById("price");
+      const trendElement = document.getElementById("trend");
 
-      if (price) {
+      if (price && priceElement && trendElement) {
         const priceDiff =
-          parseFloat(
-            document.getElementById("price").textContent.substring(1),
-          ) - price;
+          parseFloat(priceElement.textContent.substring(1)) - price;
 
         const trend = priceDiff > 0 ? "↑" : "⭣";
 
         const trendStyle = priceDiff > 0 ? "connected" : "disconnected";
 
-        document.getElementById("trend").textContent = trend;
-        document.getElementById("trend").className = trendStyle;
+        trendElement.textContent = trend;
+        trendElement.className = trendStyle;
 
-        document.getElementById("price").textContent = `$${price}`;
+        priceElement.textContent = `$${price}`;
       }
     }
   };
   socket.onclose = (event) => {
     console.log("Disconnected from Whitebit API", event);
-    document.getElementById("currency_status").textContent = " Disconnected";
-    document.getElementById("currency_status").className = "disconnected";
+
+    if (currencyStatus) {
+      currencyStatus.textContent = " Disconnected";
+      currencyStatus.className = "disconnected";
+    }
 
     setTimeout(() => connect(), 3000); // Reconnect after 3 seconds if disconnected.
   };
@@ -98,9 +112,10 @@ function connect() {
   socket.onerror = (error) => {
     console.error("WebSocket error:", error);
 
-    document.getElementById("currency_status").textContent = " Disconnected";
-
-    document.getElementById("currency_status").className = "disconnected";
+    if (currencyStatus) {
+      currencyStatus.textContent = " Disconnected";
+      currencyStatus.className = "disconnected";
+    }
   };
 }
 
